@@ -2,3 +2,4 @@ build
 .idea
 .vscode
 .claude
+__pycache__

@@ -72,30 +72,21 @@ The `collision_checker` field in an environment YAML selects one of:
 
 ## 🏃 Running
 
-### UGV
-
-Pass a test environment (path relative to the repo root) to `run.sh`:
+Pass a test environment (path relative to the repo root) to `run.sh` — it works for both vehicle types:
 
 ```bash
 ./run.sh test/ugv/sr_bugtrap_01.yaml
+./run.sh test/uav/quad1.yaml
 ```
 
-The script:
+The script reads `state_dim` from the YAML to pick the right binary and output file, then visualizes the result:
 
-1. Runs the `bow_connect_parallel` planner from `build/` on the given environment
-2. Writes the solution trajectory to `build/trajectory.csv`
-3. Plots the trajectory over the environment map with `traj_viewer.py`
+| Env `state_dim` | Binary | Trajectory output |
+|---|---|---|
+| `5` (UGV) | `bow_connect_parallel` | `build/trajectory.csv` |
+| `8` (UAV) | `bow_uav` | `build/bow_uav_trajectory.csv` |
 
-### UAV
-
-Run the `bow_uav` binary directly from `build/`:
-
-```bash
-cd build
-./bow_uav ../test/uav/quad1.yaml
-```
-
-This writes the solution trajectory (`x, y, z, yaw, ẋ, ẏ, ż, yaẇ` per row) to `build/bow_uav_trajectory.csv`. `run.sh`/`traj_viewer.py` are UGV-only (2D map overlay), so UAV trajectories aren't auto-visualized yet.
+`traj_viewer.py` auto-switches its plot to match: a 2D map/world overlay for UGV, or a 3D plot (trajectory colored by speed, obstacles, and the flight boundary box) for UAV — detected from whether the env's `boundary` has 4 values (2D) or 6 values (3D).
 
 ---
 
