@@ -26,7 +26,14 @@ sudo apt install build-essential cmake git \
 pip install numpy matplotlib pyyaml
 ```
 
-### 2. Build the Project
+### 2. Clone the Repository
+
+```bash
+git clone git@github.com:AiRLab-UNO/bowConnect.git
+cd bowConnect
+```
+
+### 3. Build the Project
 
 ```bash
 cmake -B build
@@ -35,7 +42,37 @@ cmake --build build -j$(nproc)
 
 ---
 
+## 🚗 🚁 Supported Platforms
+
+BOWConnect ships two vehicle targets, each with its own motion model and executable:
+
+| Target | Vehicle | Motion model | State | Executable |
+|---|---|---|---|---|
+| UGV | Ground vehicle | `ugv::UnicycleModel` / `ugv::BicycleModel` (car-like kinematics) | `[x, y, yaw, v, δ]` (5D) | `bow_connect_parallel` |
+| UAV | Quadrotor | `uav::Quadrotor` (first-order velocity-lag dynamics) | `[x, y, z, yaw, ẋ, ẏ, ż, yaẇ]` (8D) | `bow_uav` |
+
+Model selection is automatic: if the environment YAML defines `wheel_base`, `bow_connect_parallel` uses `BicycleModel` with that wheelbase length; otherwise it falls back to `UnicycleModel`.
+
+### Collision Checkers
+
+The `collision_checker` field in an environment YAML selects one of:
+
+| Name | Type | Backing |
+|---|---|---|
+| `occupancy` | 2D PNG occupancy grid | Local source (`src/collision/OccupancyMap.cpp`) |
+| `octree` | 3D octree over point obstacles | Prebuilt library (`lib/collision/lib/libOctreeCollisionChecker.so`) |
+| `quadtree` | 2D spatial index over point obstacles | Prebuilt library (`lib/collision/lib/libQuadtreeCollisionChecker.so`) |
+| `vamp` | Vectorized collision checking | Prebuilt library (`lib/collision/lib/libVampCollisionChecker.so`) |
+
+`octree` is the one UAV environments use, since a quadrotor needs full 3D obstacle checking rather than a ground-plane grid.
+
+> **Note:** the prebuilt libraries under `lib/collision/` were built against `libyaml-cpp.so.0.7`. If your system only has a newer yaml-cpp (e.g. 0.8), CMake auto-generates a compatibility symlink in the build directory at configure time — no action needed, and nothing is written into the source tree.
+
+---
+
 ## 🏃 Running
+
+### UGV
 
 Pass a test environment (path relative to the repo root) to `run.sh`:
 
@@ -49,11 +86,23 @@ The script:
 2. Writes the solution trajectory to `build/trajectory.csv`
 3. Plots the trajectory over the environment map with `traj_viewer.py`
 
+### UAV
+
+Run the `bow_uav` binary directly from `build/`:
+
+```bash
+cd build
+./bow_uav ../test/uav/quad1.yaml
+```
+
+This writes the solution trajectory (`x, y, z, yaw, ẋ, ẏ, ż, yaẇ` per row) to `build/bow_uav_trajectory.csv`. `run.sh`/`traj_viewer.py` are UGV-only (2D map overlay), so UAV trajectories aren't auto-visualized yet.
+
 ---
 
 ## 🔍 Environment Files
 
-Test environments live in `test/ugv/` (e.g., `sr_bugtrap_01.yaml`, `sr_clutter_01.yaml`, `intel.yaml`). Each YAML file defines scenario-specific parameters — map image, obstacles, start/goal states, and planner configuration.
+- UGV environments live in `test/ugv/` (e.g., `sr_bugtrap_01.yaml`, `sr_clutter_01.yaml`, `intel.yaml`) — map image, obstacles, start/goal states, and planner configuration.
+- UAV environments live in `test/uav/` (`quad1.yaml` – `quad5.yaml`) — 3D boundary, obstacle centers, and quadrotor dynamics limits.
 
 ---
 

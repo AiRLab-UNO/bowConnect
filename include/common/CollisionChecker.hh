@@ -6,7 +6,6 @@
 #include <Eigen/Dense>
 #include "common/ParamManager.h"
 
-// Forward declarations
 class BaseCollisionChecker;
 using CCPtr = std::shared_ptr<BaseCollisionChecker>;
 
@@ -23,7 +22,6 @@ protected:
     ParamPtr pm_;
 };
 
-// Template for common Pimpl pattern in derived classes
 #define DECLARE_PIMPL_CLASS(ClassName, Namespace) \
 namespace Namespace { \
     class ClassName : public BaseCollisionChecker { \
@@ -37,8 +35,11 @@ namespace Namespace { \
     }; \
 }
 
-// Declare all concrete implementations
+// occupancy::OccupancyMap is implemented locally; the rest by lib/collision/lib/.
 DECLARE_PIMPL_CLASS(OccupancyMap, occupancy)
+DECLARE_PIMPL_CLASS(OctreeCollisionChecker, octree)
+DECLARE_PIMPL_CLASS(QuadtreeCollisionChecker, quadtree)
+DECLARE_PIMPL_CLASS(VampCollisionChecker, vamp)
 
 
 #undef DECLARE_PIMPL_CLASS
